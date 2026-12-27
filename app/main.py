@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.database import Base, engine
 from app.models.user import User
@@ -14,17 +15,24 @@ from app.models.rider_offer import RiderOffer
 from app.models.restaurant import Restaurant
 from app.models.payment import Payment
 
-# Create database tables
 Base.metadata.create_all(bind=engine)
 
-
-# Create FastAPI application
 app = FastAPI(
     title="Tomato Live",
     description="Food delivery order dispatch and live tracking backend",
     version="1.0.0"
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5500",
+        "http://127.0.0.1:5500"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/")
 def home():
@@ -33,17 +41,13 @@ def home():
         "status": "running"
     }
 
-
 @app.get("/health")
 def health():
     return {"status": "healthy"}
 
-
-# Register API routes
 app.include_router(auth_router)
 app.include_router(orders_router)
 app.include_router(riders_router)
 app.include_router(payments_router)
 app.include_router(support_router)
 app.include_router(eval_router)
-
