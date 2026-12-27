@@ -229,6 +229,11 @@ def update_order_status(
 
     # Allow safe retries without changing the order again
     if order.status == new_status:
+        if new_status == "READY":
+            try:
+                enqueue_dispatch(order.id)
+            except Exception:
+                pass
         return order
 
     if new_status not in allowed_transitions.get(order.status, []):
