@@ -9,7 +9,7 @@ A food-delivery backend built using Python, FastAPI, SQLAlchemy, Redis and RQ. I
 - Health check: https://tomato-live-0wov.onrender.com/health
 - GitHub: https://github.com/Deepthi112302/tomato-live
 
-Note: The free Render deployment currently runs the API service. A separate RQ background worker is not running in the live environment. Automatic rider dispatch and live offer acceptance have been tested locally but are not verified in the live deployment. The free deployment uses SQLite, so its database may reset when the service is redeployed.
+Note: The free Render deployment runs the API and an RQ background worker in the same service. Background job execution has been verified in the live environment, but successful rider offer creation and acceptance have not yet been fully verified live. The deployment uses SQLite, so its database may reset when the service is redeployed.
 
 ## Features
 
@@ -140,6 +140,8 @@ Open another terminal:
 - Payment webhook signature verification and processing: passed.
 - Rider authentication and offers endpoint: passed.
 - Live automatic rider dispatch: not verified because a background worker is not running in the free deployment.
+-Live background worker: job execution verified.
+-Live rider offer creation and acceptance: not fully verified.
 
 ## Test Accounts
 
