@@ -260,8 +260,8 @@ def test_rider_can_view_and_accept_offer(client):
 
         assert offers_response.status_code == 200
         assert any(
-            item["id"] == offer.id
-            for item in offers_response.json()
+            item["offer_id"] == offer.id
+            for item in offers_response.json()["offers"]
         )
 
         accept_response = client.post(

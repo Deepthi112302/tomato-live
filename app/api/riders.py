@@ -61,10 +61,7 @@ def update_rider_location(
         "is_available": location.is_available
     }
 
-@router.get(
-    "/{rider_id}/offers",
-    response_model=list[RiderOfferResponse]
-)
+@router.get("/{rider_id}/offers")
 def get_rider_offers(
     rider_id: int,
     db: Session = Depends(get_db),
@@ -94,7 +91,15 @@ def get_rider_offers(
         RiderOffer.expires_at > current_time
     ).all()
 
-    return offers
+    return {
+        "offers": [
+            {
+                "offer_id": offer.id,
+                "order_id": offer.order_id
+            }
+            for offer in offers
+        ]
+    }
 
 @router.post("/{rider_id}/offers/{offer_id}/accept")
 def accept_rider_offer(

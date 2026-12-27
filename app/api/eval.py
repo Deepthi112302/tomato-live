@@ -1,3 +1,4 @@
+import os
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -31,6 +32,12 @@ def create_eval_actors(
     data: EvalActorsRequest,
     db: Session = Depends(get_db)
 ):
+    if os.getenv("ENABLE_EVAL_ENDPOINTS", "false").lower() != "true":
+        raise HTTPException(
+            status_code=404,
+            detail="Evaluation endpoint is disabled"
+        )
+
     result = {
         "riders": [],
         "restaurants": [],
@@ -81,6 +88,7 @@ def create_eval_actors(
                     actor["restaurant_id"] = restaurant.id
 
                 elif role == "rider":
+                    actor["capacity"] = data.rider_capacity
                     location = RiderLocation(
                         rider_id=user.id,
                         latitude=data.near.lat,
