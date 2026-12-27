@@ -139,8 +139,8 @@ Open another terminal:
 - Order creation and retrieval: passed.
 - Payment webhook signature verification and processing: passed.
 - Rider authentication and offers endpoint: passed.
-- Live automatic rider dispatch: not verified because a background worker is not running in the free deployment.
--Live background worker: job execution verified.
+- Live automatic rider offer creation: not verified because the worker could not find the restaurant record for order 2.
+- Live background worker: job execution verified.
 -Live rider offer creation and acceptance: not fully verified.
 
 ## Test Accounts
