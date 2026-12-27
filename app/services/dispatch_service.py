@@ -10,7 +10,6 @@ from app.models.restaurant import Restaurant
 from app.models.rider_location import RiderLocation
 from app.models.rider_offer import RiderOffer
 
-
 RIDER_CAPACITY = int(os.getenv("RIDER_CAPACITY", "2"))
 
 
@@ -31,8 +30,8 @@ def calculate_distance(lat1, lon1, lat2, lon2):
     )
 
     c = 2 * atan2(sqrt(a), sqrt(1 - a))
-
     return earth_radius * c
+
 
 def create_rider_offer(db: Session, order_id: int):
     order = db.query(Order).filter(
@@ -40,10 +39,14 @@ def create_rider_offer(db: Session, order_id: int):
     ).first()
 
     if not order:
+        print(f"DISPATCH DEBUG: Order {order_id} not found")
         return None
 
-    # Do not dispatch orders that are not READY or already assigned.
     if order.status != "READY" or order.rider_id is not None:
+        print(
+            f"DISPATCH DEBUG: Order {order_id} not eligible. "
+            f"status={order.status}, rider_id={order.rider_id}"
+        )
         return None
 
     restaurant = db.query(Restaurant).filter(
@@ -51,11 +54,11 @@ def create_rider_offer(db: Session, order_id: int):
     ).first()
 
     if not restaurant:
+        print(f"DISPATCH DEBUG: Restaurant not found for order {order_id}")
         return None
 
     current_time = datetime.now(timezone.utc)
 
-    # Expire old pending offers for this order.
     db.query(RiderOffer).filter(
         RiderOffer.order_id == order.id,
         RiderOffer.status == "PENDING",
@@ -71,6 +74,10 @@ def create_rider_offer(db: Session, order_id: int):
     ).first()
 
     if existing_offer:
+        print(
+            f"DISPATCH DEBUG: Existing offer {existing_offer.id} "
+            f"for order {order_id}"
+        )
         return existing_offer
 
     stale_time = current_time - timedelta(seconds=60)
@@ -80,21 +87,37 @@ def create_rider_offer(db: Session, order_id: int):
         RiderLocation.last_updated >= stale_time
     ).all()
 
+    all_riders = db.query(RiderLocation).all()
+
+    for rider in all_riders:
+        print(
+            f"DISPATCH DEBUG: Rider {rider.rider_id}, "
+            f"available={rider.is_available}, "
+            f"last_updated={rider.last_updated}, "
+            f"stale_time={stale_time}"
+        )
+
+    print(f"DISPATCH DEBUG: Fresh eligible locations: {len(riders)}")
+
     nearest_rider = None
     shortest_distance = float("inf")
 
     for rider in riders:
         active_orders = db.query(Order).filter(
-    Order.rider_id == rider.rider_id,
-    Order.status.in_([
-    "ACCEPTED",
-    "PREPARING",
-    "READY",
-    "PICKED_UP"
-])
-).count()
+            Order.rider_id == rider.rider_id,
+            Order.status.in_([
+                "ACCEPTED",
+                "PREPARING",
+                "READY",
+                "PICKED_UP"
+            ])
+        ).count()
 
-        # Each rider can handle at most 2 active orders.
+        print(
+            f"DISPATCH DEBUG: Rider {rider.rider_id}, "
+            f"active_orders={active_orders}, capacity={RIDER_CAPACITY}"
+        )
+
         if active_orders >= RIDER_CAPACITY:
             continue
 
@@ -105,12 +128,23 @@ def create_rider_offer(db: Session, order_id: int):
             rider.longitude
         )
 
+        print(
+            f"DISPATCH DEBUG: Rider {rider.rider_id}, "
+            f"distance={distance:.2f} km"
+        )
+
         if distance <= 5 and distance < shortest_distance:
             shortest_distance = distance
             nearest_rider = rider
 
     if not nearest_rider:
+        print(f"DISPATCH DEBUG: No eligible rider for order {order_id}")
         return None
+
+    print(
+        f"DISPATCH DEBUG: Selected rider {nearest_rider.rider_id} "
+        f"for order {order_id}, distance={shortest_distance:.2f} km"
+    )
 
     offer = RiderOffer(
         order_id=order.id,
@@ -124,6 +158,7 @@ def create_rider_offer(db: Session, order_id: int):
     try:
         db.commit()
         db.refresh(offer)
+        print(f"DISPATCH DEBUG: Created offer {offer.id}")
         return offer
 
     except IntegrityError:
