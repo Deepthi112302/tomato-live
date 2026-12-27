@@ -5,7 +5,11 @@ from app.core.database import SessionLocal
 from app.services.dispatch_service import create_rider_offer
 
 
-redis_conn = Redis.from_url("redis://localhost:6379/0")
+import os
+
+redis_conn = Redis.from_url(
+    os.getenv("REDIS_URL", "redis://localhost:6379/0")
+)
 
 dispatch_queue = Queue(
     "dispatch",
